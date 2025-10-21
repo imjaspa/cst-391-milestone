@@ -1,0 +1,50 @@
+import { OkPacket } from 'mysql';
+import { execute } from '../services/mysql.connector';
+import { Album } from './albums.model';
+import { albumQueries } from './albums.queries';
+
+export const readAlbums = async () => {
+  return execute<Album[]>(albumQueries.readAlbums, []);
+};
+
+export const readAlbumsByArtist = async (artistName: string) => {
+  return execute<Album[]>(albumQueries.readAlbumsByArtist, [artistName]);
+};
+
+export const readAlbumsByArtistSearch = async (search: string) => {
+  console.log('search param', search);
+  return execute<Album[]>(albumQueries.readAlbumsByArtistSearch, [search]);
+};
+
+export const readAlbumsByDescriptionSearch = async (search: string) => {
+  console.log('search param', search);
+  return execute<Album[]>(albumQueries.readAlbumsByDescriptionSearch, [search]);
+};
+
+export const readAlbumsByAlbumId = async (albumId: number) => {
+  return execute<Album[]>(albumQueries.readAlbumsByAlbumId, [albumId]);
+};
+
+export const createAlbum = async (album: Album) => {
+  // Matches: INSERT INTO albums(ALBUM_TITLE, ARTIST, DESCRIPTION, YEAR, IMAGE_NAME) VALUES(?,?,?,?,?)
+  return execute<OkPacket>(
+    albumQueries.createAlbum,
+    [album.title, album.artist, album.description, album.year, album.image]
+  );
+};
+
+export const updateAlbum = async (album: Album) => {
+  // Matches: SET ALBUM_TITLE=?, ARTIST=?, DESCRIPTION=?, YEAR=?, IMAGE_NAME=? WHERE ID=?
+  return execute<OkPacket>(
+    albumQueries.updateAlbum,
+    [album.title, album.artist, album.description, album.year, album.image, album.albumId]
+  );
+};
+
+export const deleteAlbum = async (albumId: number) => {
+  // Remove child tracks first to satisfy FK constraint (tracks.albums_ID -> albums.ID)
+  await execute<OkPacket>('DELETE FROM tracks WHERE albums_ID = ?', [albumId]);
+
+  // Then delete the album
+  return execute<OkPacket>(albumQueries.deleteAlbum, [albumId]);
+};
